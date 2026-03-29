@@ -1,0 +1,81 @@
+// SmartStore Lite — Prisma Schema
+// No datasource url here in Prisma v7 — connection is configured in prisma.config.ts
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Product ─────────────────────────────────────────────
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  price     Float
+  category  String
+  imageUrl  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderItems OrderItem[]
+}
+
+// ─── Daily Record ────────────────────────────────────────
+
+model DailyRecord {
+  id            String   @id @default(cuid())
+  date          DateTime @unique
+  totalSales    Float    @default(0)
+  totalExpenses Float    @default(0)
+  netProfit     Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders   Order[]
+  expenses Expense[]
+}
+
+// ─── Order ───────────────────────────────────────────────
+
+model Order {
+  id            String      @id @default(cuid())
+  totalAmount   Float
+  status        String      @default("COMPLETED")
+  dailyRecordId String?
+  createdAt     DateTime    @default(now())
+
+  dailyRecord DailyRecord? @relation(fields: [dailyRecordId], references: [id])
+  orderItems  OrderItem[]
+}
+
+// ─── Order Item ──────────────────────────────────────────
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  orderId         String
+  productId       String
+  quantity        Int
+  priceAtPurchase Float
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+// ─── Expense ─────────────────────────────────────────────
+
+model Expense {
+  id            String      @id @default(cuid())
+  label         String
+  amount        Float
+  category      String      @default("General")
+  dailyRecordId String?
+  createdAt     DateTime    @default(now())
+
+  dailyRecord DailyRecord? @relation(fields: [dailyRecordId], references: [id])
+}

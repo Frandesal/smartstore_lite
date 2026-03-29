@@ -1,65 +1,78 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { CartPanel } from "@/components/pos/CartPanel";
+import { ProductGrid } from "@/components/pos/ProductGrid";
 
-export default function Home() {
+function ProductGridSkeleton() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="space-y-6 animate-pulse">
+      {[1, 2].map((s) => (
+        <section key={s}>
+          <div className="h-6 w-32 bg-surface-container-high rounded-full mb-4" />
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-64 rounded-2xl bg-surface-container-highest" />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
+  );
+}
+
+export default function POSPage() {
+  return (
+    <>
+      <Sidebar />
+
+      {/* TopNavBar */}
+      <header className="fixed top-0 left-24 right-0 flex justify-between items-center px-8 z-30 h-20 bg-surface/95 backdrop-blur font-headline font-semibold">
+        <div className="flex items-center gap-8 w-2/3">
+          <h1 className="text-xl font-black text-on-surface tracking-tight truncate">Concierge POS</h1>
+          <div className="relative w-full max-w-md hidden sm:block">
+            <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">search</span>
+            <input 
+              className="w-full bg-surface-container-highest border-none rounded-xl py-3 pl-12 pr-4 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none" 
+              placeholder="Search products, SKUs, or categories..." 
+              type="text" 
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <button className="p-2 text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+            <span className="material-symbols-outlined">notifications</span>
+          </button>
+          <button className="p-2 text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+            <span className="material-symbols-outlined">settings</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="ml-24 mt-20 flex-1 h-[calc(100vh-5rem)] flex overflow-hidden w-full">
+        {/* Product Grid Section */}
+        <section className="flex-1 overflow-y-auto p-8 bg-surface">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="font-headline text-3xl font-extrabold text-on-surface tracking-tight">Today's Menu</h2>
+              <p className="text-on-surface-variant text-sm mt-1">Curated premium selections</p>
+            </div>
+            {/* Contextual Filters */}
+            <div className="hidden lg:flex gap-2">
+              <button className="px-4 py-2 rounded-full bg-surface-container-lowest text-primary text-xs font-bold uppercase tracking-widest shadow-sm cursor-pointer">All Items</button>
+              <button className="px-4 py-2 rounded-full text-on-surface-variant text-xs font-bold uppercase tracking-widest hover:bg-surface-container-low transition-all cursor-pointer">Drinks</button>
+              <button className="px-4 py-2 rounded-full text-on-surface-variant text-xs font-bold uppercase tracking-widest hover:bg-surface-container-low transition-all cursor-pointer">Food</button>
+            </div>
+          </div>
+          
+          <Suspense fallback={<ProductGridSkeleton />}>
+            <ProductGrid />
+          </Suspense>
+        </section>
+
+        {/* Right Cart Panel */}
+        <CartPanel />
+      </main>
+    </>
   );
 }

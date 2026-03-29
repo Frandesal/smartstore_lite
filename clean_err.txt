@@ -1,0 +1,248 @@
+﻿node.exe : C:\Fran\Developmen
+t\Clients\SmartStore\src\gene
+rated\prisma\runtime\client.j
+s:74
+At C:\Program 
+Files\nodejs\npx.ps1:29 
+char:3
++   & $NODE_EXE $NPX_CLI_JS 
+$args
++   
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo           
+   : NotSpecified: (C:\Fran  
+  \Develop...me\client.js:   
+ 74:String) [], RemoteExc    
+eption
+    + FullyQualifiedErrorId  
+   : NativeCommandError
+ 
+${n}`}var Ul=require("@prisma
+/client-runtime-utils");funct
+ion Bl(e){return e.length===0
+?Promise.resolve([]):new 
+Promise((t,r)=>{let n=new Arr
+ay(e.length),i=null,o=!1,s=0,
+a=()=>{o||(s++,s===e.length&&
+(o=!0,i?r(i):t(n)))},l=u=>{o|
+|(o=!0,r(u))};for(let u=0;u<e
+.length;u++)e[u].then(c=>{n[u
+]=c,a()},c=>{if(!(0,Ul.hasBat
+chIndex)(c)){l(c);return}c.ba
+tchRequestIdx===u?l(c):(i||(i
+=c),a())})})}var 
+rt=_("prisma:client");typeof 
+globalThis=="object"&&(global
+This.NODE_CLIENT=!0);var Nm={
+requestArgsToMiddlewareArgs:e
+=>e,middlewareArgsToRequestAr
+gs:e=>e},Wl=Symbol.for("prism
+a.client.transaction.scope_co
+ntext");function Ql(e){let 
+r=e[Wl];if(r===void 0)return{
+kind:"top-level"};if(Dm(r))re
+turn r;throw new 
+Error("Internal error: 
+inconsistent transaction 
+scope context.")}function 
+Dm(e){if(typeof e!="object"||
+e===null)return!1;let 
+t=e;return 
+t.kind==="nested"&&typeof 
+t.txId=="string"&&typeof t.sc
+opeId=="string"&&Mm(t.scopeSt
+ate)}function Mm(e){return 
+typeof e!="object"||e===null?
+!1:Array.isArray(e.stack)}fun
+ction Fm(){return typeof glob
+alThis.crypto?.randomUUID=="f
+unction"?globalThis.crypto.ra
+ndomUUID():`${Date.now()}-${M
+ath.random().toString(16).sli
+ce(2)}`}var _m={id:0,nextId()
+{return++this.id}};function 
+Kl(e){class t{_originalClient
+=this;_runtimeDataModel;_requ
+estHandler;_connectionPromise
+;_disconnectionPromise;_engin
+eConfig;_accelerateEngineConf
+ig;_clientVersion;_errorForma
+t;_tracingHelper;_previewFeat
+ures;_activeProvider;_globalO
+mit;_extensions;_engine;_appl
+iedParent;_createPrismaPromis
+e=pi();constructor(n){if(!n)t
+hrow new b.PrismaClientInitia
+lizationError("`PrismaClient`
+ needs to be constructed 
+with a non-empty, valid `Pris
+maClientOptions`:\n\n```\nnew
+ PrismaClient({\n  ...\n})\n`
+``\n\nor\n\n```\nconstructor(
+) {\n  super({ ... 
+});\n}\n```\n          ",yi);
+e=n.__internal?.configOverrid
+e?.(e)??e,jl(n,e);let i=new z
+l.EventEmitter().on("error",(
+)=>{});this._extensions=Qe.em
+pty(),this._previewFeatures=e
+.previewFeatures,this._client
+Version=e.clientVersion??yi,t
+his._activeProvider=e.activeP
+rovider,this._globalOmit=n?.o
+mit,this._tracingHelper=kl();
+let o;if(n.adapter){o=n.adapt
+er;let s=e.activeProvider==="
+postgresql"||e.activeProvider
+==="cockroachdb"?"postgres":e
+.activeProvider;if(o.provider
+!==s)throw new b.PrismaClient
+InitializationError(`The 
+Driver Adapter 
+\`${o.adapterName}\`, based 
+on \`${o.provider}\`, is not 
+compatible with the provider 
+\`${s}\` specified in the 
+Prisma schema.`,this._clientV
+ersion)}try{let s=n??{},l=(s.
+__internal??{}).debug===!0;if
+(l&&_.enable("prisma:client")
+,s.errorFormat?this._errorFor
+mat=s.errorFormat:process.env
+.NODE_ENV==="production"?this
+._errorFormat="minimal":proce
+ss.env.NO_COLOR?this._errorFo
+rmat="colorless":this._errorF
+ormat="colorless",this._runti
+meDataModel=e.runtimeDataMode
+l,this._engineConfig={enableD
+ebugLogs:l,logLevel:s.log&&Ol
+(s.log),logQueries:s.log&&!!(
+typeof s.log=="string"?s.log=
+=="query":s.log.find(u=>typeo
+f u=="string"?u==="query":u.l
+evel==="query")),compilerWasm
+:e.compilerWasm,clientVersion
+:e.clientVersion,previewFeatu
+res:this._previewFeatures,act
+iveProvider:e.activeProvider,
+inlineSchema:e.inlineSchema,t
+racingHelper:this._tracingHel
+per,transactionOptions:{maxWa
+it:s.transactionOptions?.maxW
+ait??2e3,timeout:s.transactio
+nOptions?.timeout??5e3,isolat
+ionLevel:s.transactionOptions
+?.isolationLevel},logEmitter:
+i,adapter:o,accelerateUrl:s.a
+ccelerateUrl,sqlCommenters:s.
+comments,parameterizationSche
+ma:e.parameterizationSchema,r
+untimeDataModel:e.runtimeData
+Model},this._accelerateEngine
+Config=Object.create(this._en
+gineConfig),this._accelerateE
+ngineConfig.accelerateUtils={
+resolveDatasourceUrl:()=>{if(
+s.accelerateUrl)return 
+s.accelerateUrl;throw new b.P
+rismaClientInitializationErro
+r(`\`accelerateUrl\` is 
+required when using \`@prisma
+/extension-accelerate\`:
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+                             
+     
+
+PrismaClientInitializationErr
+or: `PrismaClient` needs to 
+be constructed with a 
+non-empty, valid 
+`PrismaClientOptions`:
+
+```
+new PrismaClient({
+  ...
+})
+```
+
+or
+
+```
+constructor() {
+  super({ ... });
+}
+```
+          
+    at new t (C:\Fran\Develop
+ment\Clients\SmartStore\src\g
+enerated\prisma\runtime\clien
+t.js:74:1527)
+    at <anonymous> (C:\Fran\D
+evelopment\Clients\SmartStore
+\prisma\seed.ts:4:12)
+    at Object.<anonymous> (C:
+\Fran\Development\Clients\Sma
+rtStore\prisma\seed.ts:50:34)
+    at Module._compile (node:
+internal/modules/cjs/loader:1
+730:14)
+    at Object.transformer (C:
+\Fran\Development\Clients\Sma
+rtStore\node_modules\tsx\dist
+\register-D46fvsV_.cjs:3:1104
+)
+    at Module.load (node:inte
+rnal/modules/cjs/loader:1465:
+32)
+    at Function._load (node:i
+nternal/modules/cjs/loader:12
+82:12)
+    at 
+TracingChannel.traceSync (nod
+e:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:i
+nternal/modules/cjs/loader:23
+5:24)
+    at cjsLoader (node:intern
+al/modules/esm/translators:26
+6:5) {
+  clientVersion: '7.6.0',
+  errorCode: undefined,
+  retryable: undefined
+}
+
+Node.js v22.16.0
