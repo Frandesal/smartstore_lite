@@ -6,13 +6,27 @@ import { useState } from "react";
 import { CheckoutModal } from "./CheckoutModal";
 import { ReceiptModal } from "./ReceiptModal";
 
+// Re-use the same OrderItem/CompletedOrder shape from ReceiptModal
+interface CompletedOrder {
+  id: string;
+  createdAt: string | Date;
+  customerName?: string;
+  subtotal: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentMethod: string;
+  amountTendered?: number;
+  changeDue?: number;
+  orderItems: { id: string; product: { name: string }; quantity: number; priceAtPurchase: number }[];
+}
+
 export function CartPanel() {
   const { items, updateQuantity, removeFromCart, clearCart, cartTotal } = useCartStore();
   const [isProcessing, setIsProcessing] = useState(false);
   
   // Modal State Control
   const [showCheckout, setShowCheckout] = useState(false);
-  const [completedOrder, setCompletedOrder] = useState<any>(null);
+  const [completedOrder, setCompletedOrder] = useState<CompletedOrder | null>(null);
 
   const subTotalAmount = cartTotal(); // Using base price from store as subtotal before discount
 
@@ -21,12 +35,12 @@ export function CartPanel() {
     try {
       const result = await checkoutAction(payload);
       if (result.success) {
-        setCompletedOrder(result.order);
+        setCompletedOrder(result.order as CompletedOrder);
         setShowCheckout(false);
       } else {
         alert("Failed to checkout: " + result.error);
       }
-    } catch (e) {
+    } catch {
       alert("Error during checkout. Consult logs.");
     } finally {
       setIsProcessing(false);
@@ -124,12 +138,7 @@ export function CartPanel() {
 
         <div className="flex flex-col gap-4">
           <div className="flex gap-4">
-            <button 
-              className="flex-1 py-4 rounded-xl bg-surface-container-low text-on-surface font-bold flex items-center justify-center gap-2 hover:bg-surface-container-high transition-all cursor-pointer opacity-50"
-              disabled
-            >
-              <span className="material-symbols-outlined text-xl">person_add</span>
-            </button>
+
             <button 
               className="px-6 py-4 rounded-xl bg-surface-container-low text-on-surface font-bold flex items-center justify-center hover:bg-surface-container-high transition-all cursor-pointer text-error"
               onClick={clearCart}

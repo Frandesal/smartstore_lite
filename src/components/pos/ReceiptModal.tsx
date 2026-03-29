@@ -1,8 +1,28 @@
 import React from "react";
 import { format } from "date-fns";
 
+interface OrderItem {
+  id: string;
+  product: { name: string };
+  quantity: number;
+  priceAtPurchase: number;
+}
+
+interface CompletedOrder {
+  id: string;
+  createdAt: string | Date;
+  customerName?: string;
+  subtotal: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentMethod: string;
+  amountTendered?: number;
+  changeDue?: number;
+  orderItems: OrderItem[];
+}
+
 interface ReceiptProps {
-  order: any; // Using flexible type returned by checkoutAction
+  order: CompletedOrder;
   onClose: () => void;
   onPrint: () => void;
 }
@@ -45,7 +65,7 @@ export function ReceiptModal({ order, onClose, onPrint }: ReceiptProps) {
 
             {/* Items */}
             <div className="mb-4">
-               {order.orderItems.map((item: any) => (
+               {order.orderItems.map((item: OrderItem) => (
                  <div key={item.id} className="flex justify-between mb-2">
                     <div className="flex-1 pr-2">
                       <span className="block font-bold">{item.product.name}</span>

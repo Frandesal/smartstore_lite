@@ -11,7 +11,8 @@ interface CheckoutProps {
 }
 
 export function CheckoutModal({ onCancel, onSuccess, subtotal }: CheckoutProps) {
-  const { cart } = useCartStore();
+  const items = useCartStore((s) => s.items);
+
   const [customerName, setCustomerName] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [discountAmount, setDiscountAmount] = useState<number>(0);
@@ -28,7 +29,7 @@ export function CheckoutModal({ onCancel, onSuccess, subtotal }: CheckoutProps) 
     if (!isReady) return;
     
     onSuccess({
-      items: cart,
+      items,
       customerName,
       paymentMethod,
       discountAmount,
