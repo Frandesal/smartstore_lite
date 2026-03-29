@@ -59,6 +59,20 @@ export function Sidebar() {
         </Link>
 
         <Link 
+          href="/inventory"
+          className={`flex flex-col items-center justify-center p-3 transition-all ${
+            pathname.startsWith("/inventory") 
+              ? "bg-surface-container-lowest text-primary rounded-xl shadow-sm scale-95" 
+              : "text-on-surface-variant hover:bg-surface/50 rounded-xl"
+          }`}
+        >
+          <span className="material-symbols-outlined mb-1" style={pathname.startsWith("/inventory") ? { fontVariationSettings: "'FILL' 1" } : {}}>
+            inventory_2
+          </span>
+          <span className="text-[10px] uppercase tracking-tighter">Stock</span>
+        </Link>
+
+        <Link 
           href="/expenses"
           className={`flex flex-col items-center justify-center p-3 transition-all ${
             pathname.startsWith("/expenses") 
