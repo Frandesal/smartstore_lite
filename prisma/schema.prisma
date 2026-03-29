@@ -44,11 +44,17 @@ model DailyRecord {
 // ─── Order ───────────────────────────────────────────────
 
 model Order {
-  id            String      @id @default(cuid())
-  totalAmount   Float
-  status        String      @default("COMPLETED")
-  dailyRecordId String?
-  createdAt     DateTime    @default(now())
+  id             String      @id @default(cuid())
+  customerName   String?     @default("Walk-in")
+  subtotal       Float       @default(0)
+  discountAmount Float       @default(0)
+  totalAmount    Float
+  paymentMethod  String      @default("CASH")
+  amountTendered Float?
+  changeDue      Float?
+  status         String      @default("COMPLETED")
+  dailyRecordId  String?
+  createdAt      DateTime    @default(now())
 
   dailyRecord DailyRecord? @relation(fields: [dailyRecordId], references: [id])
   orderItems  OrderItem[]

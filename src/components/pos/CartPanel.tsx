@@ -1,40 +1,62 @@
 "use client";
 
 import { useCartStore } from "@/store/useCartStore";
-import { checkoutAction } from "@/actions/pos";
+import { checkoutAction, CheckoutPayload } from "@/actions/pos";
 import { useState } from "react";
+import { CheckoutModal } from "./CheckoutModal";
+import { ReceiptModal } from "./ReceiptModal";
 
 export function CartPanel() {
   const { items, updateQuantity, removeFromCart, clearCart, cartTotal } = useCartStore();
   const [isProcessing, setIsProcessing] = useState(false);
-  const totalAmount = cartTotal();
+  
+  // Modal State Control
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState<any>(null);
 
-  const handleCheckout = async () => {
-    if (items.length === 0) return;
-    
+  const subTotalAmount = cartTotal(); // Using base price from store as subtotal before discount
+
+  const handleFinalizeOrder = async (payload: CheckoutPayload) => {
     setIsProcessing(true);
     try {
-      const result = await checkoutAction(items);
+      const result = await checkoutAction(payload);
       if (result.success) {
-        clearCart();
-        alert("Success! Order placed.");
+        setCompletedOrder(result.order);
+        setShowCheckout(false);
       } else {
         alert("Failed to checkout: " + result.error);
       }
     } catch (e) {
-      alert("Error during checkout");
+      alert("Error during checkout. Consult logs.");
     } finally {
       setIsProcessing(false);
     }
   };
 
   const hasItems = items.length > 0;
-  // Calculate a nominal tax and subtotal for display aesthetic purposes
-  const taxAmount = totalAmount * 0.08;
-  const subTotal = totalAmount - taxAmount;
 
   return (
-    <aside className="w-[400px] h-full flex flex-col bg-surface-container-low border-l border-outline-variant/10 shrink-0">
+    <aside className="w-[400px] h-full flex flex-col bg-surface-container-low border-l border-outline-variant/10 shrink-0 print:hidden relative z-40">
+      
+      {showCheckout && (
+        <CheckoutModal 
+          onCancel={() => setShowCheckout(false)} 
+          onSuccess={handleFinalizeOrder} 
+          subtotal={subTotalAmount} 
+        />
+      )}
+      
+      {completedOrder && (
+        <ReceiptModal 
+          order={completedOrder} 
+          onPrint={() => window.print()} 
+          onClose={() => {
+             setCompletedOrder(null);
+             clearCart();
+          }} 
+        />
+      )}
+
       <div className="p-8 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between mb-8">
           <h2 className="font-headline text-2xl font-extrabold text-on-surface">Your Cart</h2>
@@ -47,7 +69,6 @@ export function CartPanel() {
           <div className="flex flex-col gap-6">
             {items.map((item) => (
               <div key={item.productId} className="flex gap-4 items-center group">
-                {/* Fallback avatar block for item thumbnail */}
                 <div className="w-16 h-16 rounded-xl flex-shrink-0 bg-surface-container-highest flex items-center justify-center overflow-hidden border border-outline-variant/10">
                   <span className="material-symbols-outlined text-outline-variant">fastfood</span>
                 </div>
@@ -73,8 +94,8 @@ export function CartPanel() {
                   </div>
                 </div>
                 
-                <div className="text-right pl-2">
-                  <span className="block font-bold text-on-surface">₱{item.price * item.quantity}</span>
+                <div className="text-right pl-2 text-on-surface">
+                  <span className="block font-bold">₱{item.price * item.quantity}</span>
                   <button 
                     onClick={() => removeFromCart(item.productId)}
                     className="text-error text-[10px] font-bold uppercase tracking-widest mt-1 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
@@ -93,20 +114,11 @@ export function CartPanel() {
         )}
       </div>
 
-      {/* Cart Summary & Actions (Fixed Bottom) */}
       <div className="p-8 bg-surface-container-lowest shadow-[0_-8px_30px_rgb(0,0,0,0.04)] rounded-t-[2.5rem]">
         <div className="space-y-3 mb-8">
-          <div className="flex justify-between items-center text-sm font-medium text-on-surface-variant">
-            <span>Subtotal</span>
-            <span>₱{hasItems ? subTotal.toFixed(2) : "0.00"}</span>
-          </div>
-          <div className="flex justify-between items-center text-sm font-medium text-on-surface-variant">
-            <span>Tax (8%)</span>
-            <span>₱{hasItems ? taxAmount.toFixed(2) : "0.00"}</span>
-          </div>
-          <div className="flex justify-between items-center pt-3 mt-3 border-t border-outline-variant/10">
-            <span className="font-headline font-extrabold text-xl text-on-surface">Total</span>
-            <span className="font-headline font-extrabold text-3xl text-primary">₱{hasItems ? totalAmount.toFixed(2) : "0.00"}</span>
+          <div className="flex justify-between items-center text-sm font-medium text-on-surface-variant mb-6">
+            <span>Running Subtotal</span>
+            <span className="font-bold">₱{hasItems ? subTotalAmount.toFixed(2) : "0.00"}</span>
           </div>
         </div>
 
@@ -117,10 +129,9 @@ export function CartPanel() {
               disabled
             >
               <span className="material-symbols-outlined text-xl">person_add</span>
-              Add Customer
             </button>
             <button 
-              className="px-6 py-4 rounded-xl bg-surface-container-low text-on-surface font-bold flex items-center justify-center hover:bg-surface-container-high transition-all cursor-pointer"
+              className="px-6 py-4 rounded-xl bg-surface-container-low text-on-surface font-bold flex items-center justify-center hover:bg-surface-container-high transition-all cursor-pointer text-error"
               onClick={clearCart}
               title="Clear Cart"
             >
@@ -129,7 +140,7 @@ export function CartPanel() {
           </div>
 
           <button 
-            onClick={handleCheckout}
+            onClick={() => setShowCheckout(true)}
             disabled={!hasItems || isProcessing}
             className={`w-full py-6 rounded-[1.25rem] primary-gradient text-white text-lg font-black tracking-[0.05em] uppercase shadow-xl shadow-primary/30 active:scale-[0.98] transition-all flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
           >

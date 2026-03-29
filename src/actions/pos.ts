@@ -31,32 +31,50 @@ async function getOrCreateDailyRecord() {
 
 // ─── Checkout Action ─────────────────────────────────────
 
-export async function checkoutAction(items: CartItem[]) {
-  if (!items.length) {
+export interface CheckoutPayload {
+  items: CartItem[];
+  customerName: string;
+  paymentMethod: string;
+  discountAmount: number;
+  amountTendered: number | null;
+  changeDue: number | null;
+}
+
+export async function checkoutAction(payload: CheckoutPayload) {
+  if (!payload.items.length) {
     return { success: false, error: "Cart is empty." };
   }
 
-  const totalAmount = items.reduce(
+  const subtotal = payload.items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
+
+  const totalAmount = Math.max(0, subtotal - payload.discountAmount);
 
   try {
     const dailyRecord = await getOrCreateDailyRecord();
 
     const order = await db.order.create({
       data: {
+        customerName: payload.customerName || "Walk-in",
+        subtotal,
+        discountAmount: payload.discountAmount,
         totalAmount,
+        paymentMethod: payload.paymentMethod,
+        amountTendered: payload.amountTendered,
+        changeDue: payload.changeDue,
         status: "COMPLETED",
         dailyRecordId: dailyRecord.id,
         orderItems: {
-          create: items.map((item) => ({
+          create: payload.items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
             priceAtPurchase: item.price,
           })),
         },
       },
+      include: { orderItems: { include: { product: true } } }
     });
 
     // Update the daily record totals
@@ -69,7 +87,8 @@ export async function checkoutAction(items: CartItem[]) {
     });
 
     revalidatePath("/");
-    return { success: true, orderId: order.id };
+    revalidatePath("/records");
+    return { success: true, order };
   } catch (error) {
     console.error("[CHECKOUT_ERROR]", error);
     return { success: false, error: "Failed to process order." };

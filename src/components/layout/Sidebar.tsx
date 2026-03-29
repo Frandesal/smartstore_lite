@@ -87,11 +87,19 @@ export function Sidebar() {
         </Link>
       </nav>
 
-      {/* User Avatar Placeholder */}
-      <div className="mt-auto flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-surface-container-lowest shadow-sm flex items-center justify-center bg-primary text-on-primary">
-          <span className="material-symbols-outlined">person</span>
-        </div>
+      {/* Logout Navigation */}
+      <div className="mt-auto flex flex-col items-center gap-4 w-full px-2">
+        <button 
+          onClick={async () => {
+             const { logoutAction } = await import("@/actions/auth");
+             await logoutAction();
+             window.location.href = "/login";
+          }}
+          className="flex flex-col items-center justify-center p-3 text-on-surface-variant hover:bg-surface-variant hover:text-error rounded-xl transition-all cursor-pointer w-full group"
+        >
+           <span className="material-symbols-outlined mb-1 group-hover:scale-110 transition-transform">logout</span>
+           <span className="text-[10px] uppercase tracking-tighter font-bold">Exit</span>
+        </button>
       </div>
     </aside>
   );
