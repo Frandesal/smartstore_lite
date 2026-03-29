@@ -1,11 +1,16 @@
 "use server";
 
 import { cookies } from "next/headers";
-
-const ADMIN_PIN = "123456";
+import { getSettings } from "@/actions/settings";
 
 export async function loginAction(pin: string) {
-  if (pin === ADMIN_PIN) {
+  if (!pin || !/^\d+$/.test(pin)) {
+    return { success: false, error: "Invalid PIN format." };
+  }
+
+  const settings = await getSettings();
+
+  if (pin === settings.adminPin) {
     const cookieStore = await cookies();
     cookieStore.set("admin_session", "authenticated", {
       httpOnly: true,

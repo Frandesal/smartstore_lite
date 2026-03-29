@@ -11,6 +11,28 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Store Settings (Singleton) ──────────────────────────
+
+model StoreSettings {
+  id        String   @id @default("singleton")
+  storeName String   @default("SmartStore Lite")
+  posTitle  String   @default("Concierge POS")
+  adminPin  String   @default("123456")
+  currency  String   @default("₱")
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Product Category ─────────────────────────────────────
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  icon      String   @default("category")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+
 // ─── Product ─────────────────────────────────────────────
 
 model Product {
