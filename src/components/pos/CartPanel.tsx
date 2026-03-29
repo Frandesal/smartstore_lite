@@ -50,7 +50,7 @@ export function CartPanel() {
   const hasItems = items.length > 0;
 
   return (
-    <aside className="w-[400px] h-full flex flex-col bg-surface-container-low border-l border-outline-variant/10 shrink-0 print:hidden relative z-40">
+    <aside className="w-[400px] h-full flex flex-col bg-surface-container-low border-l border-outline-variant/10 shrink-0 relative z-40">
       
       {showCheckout && (
         <CheckoutModal 
