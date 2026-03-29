@@ -2,38 +2,58 @@
 
 import { Product } from "@/generated/prisma";
 import { useTransition } from "react";
-import { toggleProductStatus } from "@/actions/inventory";
+import { toggleProductStatus, adjustStockAction } from "@/actions/inventory";
+
+function getStockBadge(stock: number) {
+  if (stock === 0) return { label: "OUT OF STOCK", cls: "bg-error/10 text-error border-error/20" };
+  if (stock <= 5)  return { label: `CRITICAL · ${stock}`, cls: "bg-error/10 text-error border-error/20" };
+  if (stock <= 15) return { label: `LOW · ${stock}`, cls: "bg-[rgb(246,190,79)]/20 text-[rgb(170,120,0)] border-[rgb(246,190,79)]/40" };
+  return { label: `IN STOCK · ${stock}`, cls: "bg-primary/10 text-primary border-primary/20" };
+}
 
 export function CatalogLedger({ products }: { products: Product[] }) {
   const activeCount = products.filter((p) => p.isActive).length;
+  const lowStockCount = products.filter((p) => p.isActive && p.stockLevel <= 15).length;
+  const outOfStockCount = products.filter((p) => p.isActive && p.stockLevel === 0).length;
 
   return (
     <div className="max-w-4xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
-      
-      {/* Top Ledger KPI */}
-      <div className="mb-10 p-8 rounded-[2rem] primary-gradient shadow-sm flex flex-col relative overflow-hidden group">
-        <div className="absolute -right-8 -top-8 w-40 h-40 bg-white/10 rounded-full group-hover:scale-[2] transition-transform duration-1000 blur-3xl pointer-events-none" />
-        <span className="text-sm font-bold uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2">
-           <span className="material-symbols-outlined text-white/50">inventory</span> Live POS Catalog
-        </span>
-        <div className="flex items-end gap-3">
+
+      {/* Top KPI Banner */}
+      <div className="mb-8 grid grid-cols-3 gap-4">
+        <div className="p-6 rounded-[2rem] primary-gradient shadow-sm flex flex-col relative overflow-hidden group col-span-1">
+          <div className="absolute -right-8 -top-8 w-40 h-40 bg-white/10 rounded-full group-hover:scale-[2] transition-transform duration-1000 blur-3xl pointer-events-none" />
+          <span className="text-sm font-bold uppercase tracking-widest text-white/80 mb-3 flex items-center gap-2">
+            <span className="material-symbols-outlined text-white/50">inventory</span> Active
+          </span>
           <span className="font-headline text-5xl font-black text-white">{activeCount}</span>
-          <span className="text-lg font-bold text-white/70 mb-1">Active Items</span>
+        </div>
+        <div className="p-6 rounded-[2rem] bg-surface-container-lowest shadow-sm flex flex-col">
+          <span className="text-sm font-bold uppercase tracking-widest text-[rgb(170,120,0)] mb-3 flex items-center gap-2">
+            <span className="material-symbols-outlined" style={{ color: "rgb(246,190,79)" }}>warning</span> Low Stock
+          </span>
+          <span className="font-headline text-5xl font-black text-on-surface">{lowStockCount}</span>
+        </div>
+        <div className="p-6 rounded-[2rem] bg-surface-container-lowest shadow-sm flex flex-col">
+          <span className="text-sm font-bold uppercase tracking-widest text-error mb-3 flex items-center gap-2">
+            <span className="material-symbols-outlined text-error/60">remove_shopping_cart</span> Out of Stock
+          </span>
+          <span className="font-headline text-5xl font-black text-on-surface">{outOfStockCount}</span>
         </div>
       </div>
 
       <div className="flex justify-between items-end mb-6">
-        <h3 className="font-headline text-2xl font-black text-on-surface">Complete Database</h3>
+        <h3 className="font-headline text-2xl font-black text-on-surface">Product Catalog</h3>
         <span className="text-sm font-bold tracking-widest uppercase text-outline-variant">{products.length} Total Registered</span>
       </div>
-      
+
       {products.length === 0 ? (
-         <div className="p-10 rounded-3xl bg-surface-container-lowest border-dashed border-2 border-outline-variant/20 flex flex-col items-center justify-center text-center opacity-60">
-            <span className="material-symbols-outlined text-5xl mb-4">search_off</span>
-            <p className="text-base font-medium">No products registered in the database yet.</p>
-         </div>
+        <div className="p-10 rounded-3xl bg-surface-container-lowest border-dashed border-2 border-outline-variant/20 flex flex-col items-center justify-center text-center opacity-60">
+          <span className="material-symbols-outlined text-5xl mb-4">search_off</span>
+          <p className="text-base font-medium">No products registered yet.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {products.map(product => (
             <ProductRow key={product.id} product={product} />
           ))}
@@ -43,45 +63,75 @@ export function CatalogLedger({ products }: { products: Product[] }) {
   );
 }
 
-// ─── Individual row component to handle local transitional state securely
 function ProductRow({ product }: { product: Product }) {
   const [isPending, startTransition] = useTransition();
+  const badge = getStockBadge(product.stockLevel);
 
-  const handleToggle = () => {
-    startTransition(async () => {
-      await toggleProductStatus(product.id, product.isActive);
-    });
-  };
+  const handleToggle = () => startTransition(async () => {
+    await toggleProductStatus(product.id, product.isActive);
+  });
+
+  const handleAdjust = (delta: number) => startTransition(async () => {
+    await adjustStockAction(product.id, delta);
+  });
 
   return (
-    <div className={`p-5 rounded-2xl bg-surface-container-lowest shadow-sm transition-all flex items-center justify-between border ${product.isActive ? 'border-transparent hover:border-outline-variant/10' : 'border-error/20 opacity-70 grayscale-[0.5]'}`}>
-       
-       <div className="flex items-center gap-4 min-w-0">
-          <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${product.isActive ? 'bg-primary/10 text-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>
-            <span className="material-symbols-outlined text-[24px]">
-              {product.category === 'Drinks' ? 'local_cafe' : product.category === 'Food' ? 'bakery_dining' : 'qr_code_2'}
-            </span>
-          </div>
-          
-          <div className="min-w-0 flex flex-col">
-             <h4 className="font-bold text-on-surface text-base truncate pr-2">{product.name}</h4>
-             <span className="font-headline font-black text-sm text-on-surface-variant">₱{(product.price).toFixed(2)}</span>
-          </div>
-       </div>
+    <div className={`p-4 rounded-2xl bg-surface-container-lowest shadow-sm transition-all flex items-center gap-4 border ${product.isActive ? "border-transparent hover:border-outline-variant/10" : "border-error/10 opacity-60 grayscale-[0.4]"}`}>
 
-       {/* Native Toggle Component Logic via interactive pill button */}
-       <button 
-         onClick={handleToggle}
-         disabled={isPending}
-         className={`relative shrink-0 flex items-center cursor-pointer justify-center w-[85px] py-1.5 rounded-full border transition-all duration-300 font-bold text-[10px] tracking-widest uppercase ${
-            isPending ? "opacity-50 cursor-wait bg-surface-variant" :
-            product.isActive 
-              ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-on-primary" 
-              : "bg-surface text-on-surface-variant border-outline-variant hover:bg-on-surface hover:text-surface"
-         }`}
-       >
-         {isPending ? "WAIT..." : product.isActive ? "ACTIVE" : "HIDDEN"}
-       </button>
+      {/* Icon */}
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${product.isActive ? "bg-primary/10 text-primary" : "bg-surface-container-high text-on-surface-variant"}`}>
+        <span className="material-symbols-outlined">
+          {product.category === "Drinks" ? "local_cafe" : product.category === "Food" ? "bakery_dining" : "qr_code_2"}
+        </span>
+      </div>
+
+      {/* Name + Category */}
+      <div className="flex-1 min-w-0">
+        <h4 className="font-bold text-on-surface text-sm truncate">{product.name}</h4>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className="text-xs text-outline-variant font-medium">{product.category}</span>
+          <span className="text-outline-variant/40">·</span>
+          <span className="font-headline font-black text-sm text-primary">₱{product.price.toFixed(2)}</span>
+        </div>
+      </div>
+
+      {/* Stock Badge */}
+      <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${badge.cls}`}>
+        {badge.label}
+      </span>
+
+      {/* Stock Adjust Buttons */}
+      <div className="flex items-center gap-1 shrink-0">
+        <button
+          onClick={() => handleAdjust(-1)}
+          disabled={isPending || product.stockLevel === 0}
+          className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors flex items-center justify-center disabled:opacity-30 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-base">remove</span>
+        </button>
+        <span className="w-8 text-center font-headline font-bold text-sm text-on-surface">{product.stockLevel}</span>
+        <button
+          onClick={() => handleAdjust(1)}
+          disabled={isPending}
+          className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors flex items-center justify-center cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-base">add</span>
+        </button>
+      </div>
+
+      {/* Active Toggle */}
+      <button
+        onClick={handleToggle}
+        disabled={isPending}
+        className={`shrink-0 px-3 py-1.5 rounded-full border text-[10px] font-black tracking-widest uppercase transition-all cursor-pointer ${
+          isPending ? "opacity-50" :
+          product.isActive
+            ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-on-primary"
+            : "bg-surface text-on-surface-variant border-outline-variant hover:bg-on-surface hover:text-surface"
+        }`}
+      >
+        {isPending ? "..." : product.isActive ? "ACTIVE" : "HIDDEN"}
+      </button>
     </div>
   );
 }

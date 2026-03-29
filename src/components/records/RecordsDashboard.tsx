@@ -124,23 +124,24 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
                 button { display: none !important; }
               }
             `}} />
-            {/* Header */}
-            <header className="mb-10 flex items-center justify-between">
-              <div>
-                <h2 className="font-headline text-4xl font-black text-on-surface mb-2">
-                  {format(new Date(details.date), "EEEE, MMMM do")}
-                </h2>
-                <div className="flex gap-3 text-sm font-medium text-on-surface-variant">
-                  <span className="flex items-center gap-1"><span className="material-symbols-outlined text-sm">receipt_long</span> {details.orders.length} Receipts</span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1"><span className="material-symbols-outlined text-sm">payments</span> {details.expenses.length} Expenses</span>
+            {/* Interactive Screen UI */}
+            <div className="print:hidden">
+              <header className="mb-10 flex items-center justify-between">
+                <div>
+                  <h2 className="font-headline text-4xl font-black text-on-surface mb-2">
+                    {format(new Date(details.date), "EEEE, MMMM do")}
+                  </h2>
+                  <div className="flex gap-3 text-sm font-medium text-on-surface-variant">
+                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-sm">receipt_long</span> {details.orders.length} Receipts</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1"><span className="material-symbols-outlined text-sm">payments</span> {details.expenses.length} Expenses</span>
+                  </div>
                 </div>
-              </div>
-              
-              <button onClick={() => window.print()} className="px-5 py-3 rounded-xl bg-surface-container-lowest text-primary font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 text-sm uppercase tracking-widest cursor-pointer print:hidden">
-                <span className="material-symbols-outlined text-lg">print</span> Print Daily
-              </button>
-            </header>
+                
+                <button onClick={() => window.print()} className="px-5 py-3 rounded-xl bg-surface-container-lowest text-primary font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 text-sm uppercase tracking-widest cursor-pointer">
+                  <span className="material-symbols-outlined text-lg">print</span> Print Daily
+                </button>
+              </header>
 
             {/* Metric Cards Top Row */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
@@ -231,6 +232,88 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
                 })()}
               </div>
             </div>
+            </div>
+
+            {/* Print-Only Detailed Report */}
+            <div className="hidden print:block bg-white text-black min-h-screen">
+              <div className="text-center border-b-2 border-black pb-6 mb-8 mt-4">
+                <h1 className="text-3xl font-black uppercase tracking-widest mb-1">SmartStore Lite</h1>
+                <h2 className="text-xl font-bold text-gray-700">Daily Financial Report</h2>
+                <p className="text-sm font-medium text-gray-500 mt-2">
+                   DATE: {format(new Date(details.date), "MMMM do, yyyy")}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-8 mb-12">
+                <div className="border border-gray-300 p-4 text-center rounded-lg">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Gross Sales</p>
+                  <p className="text-2xl font-black">₱{details.totalSales.toFixed(2)}</p>
+                  <p className="text-xs font-medium text-gray-400 mt-1">{details.orders.length} Receipts</p>
+                </div>
+                <div className="border border-gray-300 p-4 text-center rounded-lg">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1">Expenses</p>
+                  <p className="text-2xl font-black">₱{details.totalExpenses.toFixed(2)}</p>
+                  <p className="text-xs font-medium text-gray-400 mt-1">{details.expenses.length} Transactions</p>
+                </div>
+                <div className="border-2 border-black p-4 text-center rounded-lg bg-gray-50">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-black mb-1">Net Profit</p>
+                  <p className="text-2xl font-black">₱{details.netProfit.toFixed(2)}</p>
+                </div>
+              </div>
+
+              <h3 className="text-lg font-black uppercase tracking-wide border-b border-gray-300 pb-2 mb-4">Itemized Ledger</h3>
+              <table className="w-full text-sm text-left mb-8">
+                <thead>
+                  <tr className="border-b-2 border-black text-xs font-bold uppercase">
+                    <th className="py-2 w-24">Time</th>
+                    <th className="py-2 w-32">Type / Ref</th>
+                    <th className="py-2">Description</th>
+                    <th className="py-2 text-right w-32">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(() => {
+                    const unifiedFeed = [
+                      ...details.orders.map(o => ({
+                        type: 'ORDER',
+                        id: o.id.substring(o.id.length - 6).toUpperCase(),
+                        amount: o.totalAmount,
+                        date: new Date(o.createdAt),
+                        items: o.orderItems.map(i => `${i.quantity}x ${i.product.name}`).join(', ')
+                      })),
+                      ...details.expenses.map(e => ({
+                        type: 'EXPENSE',
+                        id: 'EXP',
+                        amount: -e.amount,
+                        date: new Date(e.createdAt),
+                        items: e.label
+                      }))
+                    ].sort((a, b) => a.date.getTime() - b.date.getTime()); // Chronological for reports
+
+                    if (unifiedFeed.length === 0) {
+                      return <tr><td colSpan={4} className="py-4 text-center italic text-gray-500">No transactions recorded.</td></tr>;
+                    }
+
+                    return unifiedFeed.map((item, idx) => (
+                      <tr key={idx} className="border-b border-gray-200">
+                        <td className="py-3 font-medium text-gray-600">{format(item.date, "HH:mm")}</td>
+                        <td className="py-3 font-bold">{item.type} {item.id !== 'EXP' ? `#${item.id}` : ''}</td>
+                        <td className="py-3 text-gray-800">{item.items}</td>
+                        <td className={`py-3 text-right font-bold ${item.amount < 0 ? 'text-red-700' : 'text-black'}`}>
+                          {item.amount < 0 ? '- ' : ''}₱{Math.abs(item.amount).toFixed(2)}
+                        </td>
+                      </tr>
+                    ));
+                  })()}
+                </tbody>
+              </table>
+
+              <div className="pt-16 flex justify-between text-xs font-bold uppercase tracking-widest text-gray-400">
+                <p>Generated by SmartStore Admin</p>
+                <p>Signature: _______________________</p>
+              </div>
+            </div>
+
           </div>
         )}
       </section>

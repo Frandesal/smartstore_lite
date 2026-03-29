@@ -18,15 +18,10 @@ async function getOrCreateDailyRecord() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const existing = await db.dailyRecord.findUnique({
-    where: { date: today },
-  });
-
+  const existing = await db.dailyRecord.findUnique({ where: { date: today } });
   if (existing) return existing;
 
-  return db.dailyRecord.create({
-    data: { date: today },
-  });
+  return db.dailyRecord.create({ data: { date: today } });
 }
 
 // ─── Checkout Action ─────────────────────────────────────
@@ -45,16 +40,39 @@ export async function checkoutAction(payload: CheckoutPayload) {
     return { success: false, error: "Cart is empty." };
   }
 
+  // ─── Pre-flight: Stock Validation ────────────────────
+  const productIds = payload.items.map((i) => i.productId);
+  const products = await db.product.findMany({
+    where: { id: { in: productIds } },
+    select: { id: true, name: true, stockLevel: true },
+  });
+
+  const stockMap = new Map(products.map((p) => [p.id, p]));
+
+  for (const item of payload.items) {
+    const product = stockMap.get(item.productId);
+    if (!product) {
+      return { success: false, error: `Product not found.` };
+    }
+    if (product.stockLevel < item.quantity) {
+      return {
+        success: false,
+        error: `Insufficient stock for "${product.name}". Only ${product.stockLevel} unit(s) remaining.`,
+      };
+    }
+  }
+
+  // ─── Calculate Totals ────────────────────────────────
   const subtotal = payload.items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-
   const totalAmount = Math.max(0, subtotal - payload.discountAmount);
 
   try {
     const dailyRecord = await getOrCreateDailyRecord();
 
+    // ─── Create Order (atomic) ─────────────────────────
     const order = await db.order.create({
       data: {
         customerName: payload.customerName || "Walk-in",
@@ -74,10 +92,20 @@ export async function checkoutAction(payload: CheckoutPayload) {
           })),
         },
       },
-      include: { orderItems: { include: { product: true } } }
+      include: { orderItems: { include: { product: true } } },
     });
 
-    // Update the daily record totals
+    // ─── Deduct Stock ─────────────────────────────────
+    await Promise.all(
+      payload.items.map((item) =>
+        db.product.update({
+          where: { id: item.productId },
+          data: { stockLevel: { decrement: item.quantity } },
+        })
+      )
+    );
+
+    // ─── Update Daily Record Totals ───────────────────
     await db.dailyRecord.update({
       where: { id: dailyRecord.id },
       data: {
@@ -88,6 +116,8 @@ export async function checkoutAction(payload: CheckoutPayload) {
 
     revalidatePath("/");
     revalidatePath("/records");
+    revalidatePath("/inventory");
+    revalidatePath("/dashboard");
     return { success: true, order };
   } catch (error) {
     console.error("[CHECKOUT_ERROR]", error);

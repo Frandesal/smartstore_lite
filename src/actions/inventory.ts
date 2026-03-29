@@ -20,8 +20,8 @@ export async function createProductAction(formData: FormData) {
   const name = formData.get("name") as string;
   const priceStr = formData.get("price") as string;
   const category = formData.get("category") as string;
-  // Make image optional
-  const imageUrl = formData.get("imageUrl") as string || null;
+  const imageUrl = (formData.get("imageUrl") as string) || null;
+  const stockLevelStr = formData.get("stockLevel") as string;
 
   if (!name || !priceStr || !category) {
     return { success: false, error: "Name, price, and category are required." };
@@ -32,19 +32,19 @@ export async function createProductAction(formData: FormData) {
     return { success: false, error: "Price must be a valid positive number." };
   }
 
+  const stockLevel = parseInt(stockLevelStr || "0", 10);
+  if (isNaN(stockLevel) || stockLevel < 0) {
+    return { success: false, error: "Stock level must be a valid non-negative integer." };
+  }
+
   try {
     await db.product.create({
-      data: {
-        name,
-        price,
-        category,
-        imageUrl,
-        isActive: true,
-      },
+      data: { name, price, category, imageUrl, isActive: true, stockLevel },
     });
 
     revalidatePath("/inventory");
-    revalidatePath("/"); // Update the main POS screen
+    revalidatePath("/");
+    revalidatePath("/dashboard");
     return { success: true };
   } catch (error) {
     console.error("[CREATE_PRODUCT_ERROR]", error);
@@ -61,10 +61,32 @@ export async function toggleProductStatus(productId: string, currentStatus: bool
     });
 
     revalidatePath("/inventory");
-    revalidatePath("/"); // Update POS immediately
+    revalidatePath("/");
     return { success: true };
   } catch (error) {
     console.error("[TOGGLE_PRODUCT_STATUS_ERROR]", error);
     return { success: false, error: "Failed to update status." };
+  }
+}
+
+// ─── Adjust Stock Level ──────────────────────────────────
+export async function adjustStockAction(productId: string, delta: number) {
+  try {
+    const product = await db.product.findUnique({ where: { id: productId } });
+    if (!product) return { success: false, error: "Product not found." };
+
+    const newLevel = Math.max(0, product.stockLevel + delta);
+    await db.product.update({
+      where: { id: productId },
+      data: { stockLevel: newLevel },
+    });
+
+    revalidatePath("/inventory");
+    revalidatePath("/");
+    revalidatePath("/dashboard");
+    return { success: true, newLevel };
+  } catch (error) {
+    console.error("[ADJUST_STOCK_ERROR]", error);
+    return { success: false, error: "Failed to adjust stock." };
   }
 }
