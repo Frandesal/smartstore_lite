@@ -1,8 +1,8 @@
 "use client";
 
 import { Product } from "@/generated/prisma";
-import { useTransition } from "react";
-import { toggleProductStatus, adjustStockAction } from "@/actions/inventory";
+import { useState, useTransition } from "react";
+import { toggleProductStatus, adjustStockAction, deleteProductAction } from "@/actions/inventory";
 
 function getStockBadge(stock: number) {
   if (stock === 0) return { label: "OUT OF STOCK", cls: "bg-error/10 text-error border-error/20" };
@@ -65,7 +65,13 @@ export function CatalogLedger({ products }: { products: Product[] }) {
 
 function ProductRow({ product }: { product: Product }) {
   const [isPending, startTransition] = useTransition();
+  const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
   const badge = getStockBadge(product.stockLevel);
+
+  const showToast = (type: "success" | "error", msg: string) => {
+    setToast({ type, msg });
+    setTimeout(() => setToast(null), 4000);
+  };
 
   const handleToggle = () => startTransition(async () => {
     await toggleProductStatus(product.id, product.isActive);
@@ -75,63 +81,100 @@ function ProductRow({ product }: { product: Product }) {
     await adjustStockAction(product.id, delta);
   });
 
+  const handleDelete = () => {
+    const hasOrders = !product.isActive; // heuristic — already inactive usually means prior orders
+    const msg = `Remove "${product.name}"?\n\nIf this product has order history, it will be deactivated (hidden) instead of permanently deleted to preserve your records.`;
+    if (!confirm(msg)) return;
+    startTransition(async () => {
+      const result = await deleteProductAction(product.id);
+      if (result.success) {
+        showToast("success", result.message ?? "Done.");
+      } else {
+        showToast("error", result.error ?? "Failed.");
+      }
+    });
+  };
+
   return (
-    <div className={`p-4 rounded-2xl bg-surface-container-lowest shadow-sm transition-all flex items-center gap-4 border ${product.isActive ? "border-transparent hover:border-outline-variant/10" : "border-error/10 opacity-60 grayscale-[0.4]"}`}>
-
-      {/* Icon */}
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${product.isActive ? "bg-primary/10 text-primary" : "bg-surface-container-high text-on-surface-variant"}`}>
-        <span className="material-symbols-outlined">
-          {product.category === "Drinks" ? "local_cafe" : product.category === "Food" ? "bakery_dining" : "qr_code_2"}
-        </span>
-      </div>
-
-      {/* Name + Category */}
-      <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-on-surface text-sm truncate">{product.name}</h4>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-xs text-outline-variant font-medium">{product.category}</span>
-          <span className="text-outline-variant/40">·</span>
-          <span className="font-headline font-black text-sm text-primary">₱{product.price.toFixed(2)}</span>
+    <div className={`rounded-2xl bg-surface-container-lowest shadow-sm transition-all border ${product.isActive ? "border-transparent" : "border-error/10 opacity-60 grayscale-[0.4]"}`}>
+      <div className="flex items-center gap-4 p-4">
+        {/* Icon */}
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${product.isActive ? "bg-primary/10 text-primary" : "bg-surface-container-high text-on-surface-variant"}`}>
+          <span className="material-symbols-outlined">
+            {product.category === "Drinks" ? "local_cafe" : product.category === "Food" ? "bakery_dining" : "qr_code_2"}
+          </span>
         </div>
-      </div>
 
-      {/* Stock Badge */}
-      <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${badge.cls}`}>
-        {badge.label}
-      </span>
+        {/* Name + Category + Price */}
+        <div className="flex-1 min-w-0">
+          <h4 className="font-bold text-on-surface text-sm truncate">{product.name}</h4>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span className="text-xs text-outline-variant font-medium">{product.category}</span>
+            <span className="text-outline-variant/40">·</span>
+            <span className="font-headline font-black text-sm text-primary">₱{product.price.toFixed(2)}</span>
+          </div>
+        </div>
 
-      {/* Stock Adjust Buttons */}
-      <div className="flex items-center gap-1 shrink-0">
+        {/* Stock Badge */}
+        <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border flex-shrink-0 ${badge.cls}`}>
+          {badge.label}
+        </span>
+
+        {/* Stock Adjust Controls */}
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <button
+            onClick={() => handleAdjust(-1)}
+            disabled={isPending || product.stockLevel === 0}
+            className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors flex items-center justify-center disabled:opacity-30 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-base">remove</span>
+          </button>
+          <span className="w-8 text-center font-headline font-bold text-sm text-on-surface">{product.stockLevel}</span>
+          <button
+            onClick={() => handleAdjust(1)}
+            disabled={isPending}
+            className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors flex items-center justify-center cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-base">add</span>
+          </button>
+        </div>
+
+        {/* Active Toggle */}
         <button
-          onClick={() => handleAdjust(-1)}
-          disabled={isPending || product.stockLevel === 0}
-          className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-error/10 hover:text-error transition-colors flex items-center justify-center disabled:opacity-30 cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-base">remove</span>
-        </button>
-        <span className="w-8 text-center font-headline font-bold text-sm text-on-surface">{product.stockLevel}</span>
-        <button
-          onClick={() => handleAdjust(1)}
+          onClick={handleToggle}
           disabled={isPending}
-          className="w-7 h-7 rounded-lg bg-surface-container-high text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors flex items-center justify-center cursor-pointer"
+          className={`flex-shrink-0 px-3 py-1.5 rounded-full border text-[10px] font-black tracking-widest uppercase transition-all cursor-pointer ${
+            isPending ? "opacity-50" :
+            product.isActive
+              ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-on-primary"
+              : "bg-surface text-on-surface-variant border-outline-variant hover:bg-on-surface hover:text-surface"
+          }`}
         >
-          <span className="material-symbols-outlined text-base">add</span>
+          {isPending ? "..." : product.isActive ? "ACTIVE" : "HIDDEN"}
+        </button>
+
+        {/* Delete Button — always visible */}
+        <button
+          onClick={handleDelete}
+          disabled={isPending}
+          title="Remove product"
+          className="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-all cursor-pointer disabled:opacity-30"
+        >
+          <span className="material-symbols-outlined text-base">delete</span>
         </button>
       </div>
 
-      {/* Active Toggle */}
-      <button
-        onClick={handleToggle}
-        disabled={isPending}
-        className={`shrink-0 px-3 py-1.5 rounded-full border text-[10px] font-black tracking-widest uppercase transition-all cursor-pointer ${
-          isPending ? "opacity-50" :
-          product.isActive
-            ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary hover:text-on-primary"
-            : "bg-surface text-on-surface-variant border-outline-variant hover:bg-on-surface hover:text-surface"
-        }`}
-      >
-        {isPending ? "..." : product.isActive ? "ACTIVE" : "HIDDEN"}
-      </button>
+      {/* Toast feedback */}
+      {toast && (
+        <div className={`mx-4 mb-3 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200 ${
+          toast.type === "success" ? "bg-primary/10 text-primary" : "bg-error/10 text-error"
+        }`}>
+          <span className="material-symbols-outlined text-sm">
+            {toast.type === "success" ? "check_circle" : "error"}
+          </span>
+          {toast.msg}
+        </div>
+      )}
     </div>
   );
 }

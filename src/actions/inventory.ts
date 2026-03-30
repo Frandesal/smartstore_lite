@@ -90,3 +90,38 @@ export async function adjustStockAction(productId: string, delta: number) {
     return { success: false, error: "Failed to adjust stock." };
   }
 }
+
+// ─── Delete Product ──────────────────────────────────────
+export async function deleteProductAction(productId: string) {
+  try {
+    // Check if this product has any order history — preserve receipt data
+    const orderCount = await db.orderItem.count({ where: { productId } });
+
+    if (orderCount > 0) {
+      // Soft-delete: deactivate so historical receipts remain intact
+      await db.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+      });
+      revalidatePath("/inventory");
+      revalidatePath("/");
+      revalidatePath("/dashboard");
+      return {
+        success: true,
+        softDeleted: true,
+        message: `Product deactivated — it has ${orderCount} order record(s) and has been hidden from the POS.`,
+      };
+    }
+
+    // Hard-delete: no order history, safe to permanently remove
+    await db.product.delete({ where: { id: productId } });
+
+    revalidatePath("/inventory");
+    revalidatePath("/");
+    revalidatePath("/dashboard");
+    return { success: true, softDeleted: false, message: "Product permanently deleted." };
+  } catch (error) {
+    console.error("[DELETE_PRODUCT_ERROR]", error);
+    return { success: false, error: "Failed to delete product." };
+  }
+}

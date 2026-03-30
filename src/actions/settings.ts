@@ -84,8 +84,31 @@ export async function updateAdminPinAction(formData: FormData) {
 
 // ─── Category CRUD ────────────────────────────────────────
 
+const DEFAULT_CATEGORIES = [
+  { name: "Drinks",  icon: "local_cafe",       sortOrder: 0 },
+  { name: "Food",    icon: "bakery_dining",     sortOrder: 1 },
+  { name: "Merch",   icon: "storefront",        sortOrder: 2 },
+  { name: "Other",   icon: "category",          sortOrder: 3 },
+];
+
 export async function getCategories() {
-  return db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  const categories = await db.category.findMany({
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+  });
+
+  // Auto-seed defaults if the table is completely empty
+  if (categories.length === 0) {
+    for (const cat of DEFAULT_CATEGORIES) {
+      await db.category.upsert({
+        where: { name: cat.name },
+        update: {},
+        create: cat,
+      });
+    }
+    return db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] });
+  }
+
+  return categories;
 }
 
 export async function createCategoryAction(formData: FormData) {
@@ -129,5 +152,40 @@ export async function deleteCategoryAction(id: string) {
   await db.category.delete({ where: { id } });
   revalidatePath("/settings");
   revalidatePath("/inventory");
+  revalidatePath("/");
+  return { success: true };
+}
+
+// ─── Rename Category ──────────────────────────────────────
+
+export async function renameCategoryAction(id: string, newName: string) {
+  const trimmed = newName.trim();
+
+  if (!trimmed || trimmed.length < 1) {
+    return { success: false, error: "Category name cannot be empty." };
+  }
+  if (trimmed.length > 32) {
+    return { success: false, error: "Name must be 32 characters or fewer." };
+  }
+
+  const category = await db.category.findUnique({ where: { id } });
+  if (!category) return { success: false, error: "Category not found." };
+
+  const duplicate = await db.category.findUnique({ where: { name: trimmed } });
+  if (duplicate && duplicate.id !== id) {
+    return { success: false, error: `Category "${trimmed}" already exists.` };
+  }
+
+  // Also rename matching products so they stay in sync
+  await db.product.updateMany({
+    where: { category: category.name },
+    data: { category: trimmed },
+  });
+
+  await db.category.update({ where: { id }, data: { name: trimmed } });
+
+  revalidatePath("/settings");
+  revalidatePath("/inventory");
+  revalidatePath("/");
   return { success: true };
 }
