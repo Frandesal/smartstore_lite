@@ -3,7 +3,7 @@
   "short_name": "SmartStore",
   "description": "Premium Point-of-Sale System for Modern Retail",
   "start_url": "/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#08001a",
   "theme_color": "#0049e6",
   "orientation": "landscape",
