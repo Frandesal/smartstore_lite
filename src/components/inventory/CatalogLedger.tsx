@@ -3,6 +3,7 @@
 import { Product } from "@/generated/prisma";
 import { useState, useTransition } from "react";
 import { toggleProductStatus, adjustStockAction, deleteProductAction } from "@/actions/inventory";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 function getStockBadge(stock: number) {
   if (stock === 0) return { label: "OUT OF STOCK", cls: "bg-error/10 text-error border-error/20" };
@@ -66,6 +67,7 @@ export function CatalogLedger({ products }: { products: Product[] }) {
 function ProductRow({ product }: { product: Product }) {
   const [isPending, startTransition] = useTransition();
   const [toast, setToast] = useState<{ type: "success" | "error"; msg: string } | null>(null);
+  const [showConfirm, setShowConfirm] = useState(false);
   const badge = getStockBadge(product.stockLevel);
 
   const showToast = (type: "success" | "error", msg: string) => {
@@ -81,10 +83,12 @@ function ProductRow({ product }: { product: Product }) {
     await adjustStockAction(product.id, delta);
   });
 
-  const handleDelete = () => {
-    const hasOrders = !product.isActive; // heuristic — already inactive usually means prior orders
-    const msg = `Remove "${product.name}"?\n\nIf this product has order history, it will be deactivated (hidden) instead of permanently deleted to preserve your records.`;
-    if (!confirm(msg)) return;
+  const handleDeleteClick = () => {
+    setShowConfirm(true);
+  };
+
+  const executeDelete = () => {
+    setShowConfirm(false);
     startTransition(async () => {
       const result = await deleteProductAction(product.id);
       if (result.success) {
@@ -155,7 +159,7 @@ function ProductRow({ product }: { product: Product }) {
 
         {/* Delete Button — always visible */}
         <button
-          onClick={handleDelete}
+          onClick={handleDeleteClick}
           disabled={isPending}
           title="Remove product"
           className="flex-shrink-0 w-8 h-8 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-all cursor-pointer disabled:opacity-30"
@@ -163,6 +167,16 @@ function ProductRow({ product }: { product: Product }) {
           <span className="material-symbols-outlined text-base">delete</span>
         </button>
       </div>
+
+      <ConfirmModal 
+        isOpen={showConfirm}
+        title="Remove Product"
+        message={`Delete "${product.name}"?\n\nIf this product has order history, it will be deactivated (hidden) instead of permanently deleted to preserve your records.`}
+        confirmText="Remove"
+        isDanger={true}
+        onCancel={() => setShowConfirm(false)}
+        onConfirm={executeDelete}
+      />
 
       {/* Toast feedback */}
       {toast && (

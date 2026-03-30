@@ -2,6 +2,7 @@
 
 import { useState, useRef, useTransition } from "react";
 import { createCategoryAction, deleteCategoryAction, renameCategoryAction } from "@/actions/settings";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 
 const ICON_OPTIONS = [
   { label: "General",     value: "category" },
@@ -29,6 +30,7 @@ function CategoryRow({ cat, onError }: { cat: Category; onError: (msg: string) =
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(cat.name);
   const [isPending, startTransition] = useTransition();
+  const [showConfirm, setShowConfirm] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const startEdit = () => {
@@ -55,8 +57,12 @@ function CategoryRow({ cat, onError }: { cat: Category; onError: (msg: string) =
     });
   };
 
-  const handleDelete = () => {
-    if (!confirm(`Delete category "${cat.name}"?\n\nProducts using this category cannot be deleted until reassigned.`)) return;
+  const handleDeleteClick = () => {
+    setShowConfirm(true);
+  };
+
+  const executeDelete = () => {
+    setShowConfirm(false);
     startTransition(async () => {
       const result = await deleteCategoryAction(cat.id);
       if (!result.success) {
@@ -116,7 +122,7 @@ function CategoryRow({ cat, onError }: { cat: Category; onError: (msg: string) =
               <span className="material-symbols-outlined text-base">edit</span>
             </button>
             <button
-              onClick={handleDelete}
+              onClick={handleDeleteClick}
               disabled={isPending}
               title="Delete category"
               className="w-8 h-8 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-error/10 hover:text-error transition-all cursor-pointer"
@@ -126,6 +132,16 @@ function CategoryRow({ cat, onError }: { cat: Category; onError: (msg: string) =
           </>
         )}
       </div>
+
+      <ConfirmModal 
+        isOpen={showConfirm}
+        title="Delete Category"
+        message={`Are you sure you want to delete "${cat.name}"?\n\nCategories that still have active products cannot be deleted.`}
+        confirmText="Delete"
+        isDanger={true}
+        onCancel={() => setShowConfirm(false)}
+        onConfirm={executeDelete}
+      />
     </div>
   );
 }
