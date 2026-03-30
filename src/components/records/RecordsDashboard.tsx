@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getRecordDetails } from "@/actions/records";
+import { addExpenseAction } from "@/actions/expenses";
 import { DailyRecord, Order, Expense, OrderItem, Product } from "@/generated/prisma";
 import { format } from "date-fns";
 
@@ -22,6 +23,9 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
   const [selectedId, setSelectedId] = useState<string | null>(initialRecords.length > 0 ? initialRecords[0].id : null);
   const [details, setDetails] = useState<DetailedDailyRecord | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const [expenseError, setExpenseError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -42,6 +46,27 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
       isMounted = false;
     };
   }, [selectedId]);
+
+  const handleAddExpense = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsPending(true);
+    setExpenseError(null);
+
+    const formData = new FormData(e.currentTarget);
+    const result = await addExpenseAction(formData);
+
+    if (result.success) {
+      setIsExpenseModalOpen(false);
+      // Refresh details for the current date
+      if (selectedId) {
+        const data = await getRecordDetails(selectedId);
+        setDetails(data as DetailedDailyRecord);
+      }
+    } else {
+      setExpenseError(result.error || "Failed to add expense.");
+    }
+    setIsPending(false);
+  };
 
   return (
     <>
@@ -138,9 +163,20 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
                   </div>
                 </div>
                 
-                <button onClick={() => window.print()} className="px-5 py-3 rounded-xl bg-surface-container-lowest text-primary font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 text-sm uppercase tracking-widest cursor-pointer">
-                  <span className="material-symbols-outlined text-lg">print</span> Print Daily
-                </button>
+                <div className="flex gap-3">
+                  <button 
+                    onClick={() => setIsExpenseModalOpen(true)}
+                    className="px-5 py-3 rounded-xl bg-error/10 text-error font-bold shadow-sm hover:bg-error/20 transition-all flex items-center gap-2 text-sm uppercase tracking-widest cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-lg">add_circle</span> Add Expense
+                  </button>
+                  <button 
+                    onClick={() => window.print()} 
+                    className="px-5 py-3 rounded-xl bg-surface-container-lowest text-primary font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 text-sm uppercase tracking-widest cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-lg">print</span> Print Daily
+                  </button>
+                </div>
               </header>
 
             {/* Metric Cards Top Row */}
@@ -317,6 +353,88 @@ export function RecordsDashboard({ initialRecords }: { initialRecords: MinimalDa
           </div>
         )}
       </section>
+
+      {/* Add Expense Modal */}
+      {isExpenseModalOpen && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-inverse-surface/40 backdrop-blur-sm animate-in fade-in duration-200"
+            onClick={() => !isPending && setIsExpenseModalOpen(false)}
+          />
+          <div className="relative bg-surface-container-lowest w-full max-w-sm rounded-[2rem] p-8 shadow-2xl animate-in zoom-in-95 duration-200 border border-outline-variant/20">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-12 h-12 rounded-2xl bg-error/10 text-error flex items-center justify-center">
+                <span className="material-symbols-outlined">payments</span>
+              </div>
+              <h3 className="font-headline font-black text-xl text-on-surface">Log Expense</h3>
+            </div>
+
+            <form onSubmit={handleAddExpense} className="space-y-5">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-outline-variant ml-1">Expense Detail</label>
+                <input 
+                  name="label" 
+                  required 
+                  placeholder="e.g. Utility Bill, Rent, Supplies"
+                  className="w-full bg-surface-container-highest rounded-2xl py-3.5 px-4 text-sm font-semibold border-2 border-transparent focus:border-primary/20 focus:bg-white transition-all outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-outline-variant ml-1">Amount</label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-on-surface-variant">₱</span>
+                  <input 
+                    name="amount" 
+                    type="number" 
+                    step="0.01" 
+                    required 
+                    placeholder="0.00"
+                    className="w-full bg-surface-container-highest rounded-2xl py-3.5 pl-8 pr-4 text-sm font-semibold border-2 border-transparent focus:border-primary/20 focus:bg-white transition-all outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-outline-variant ml-1">Category</label>
+                <select 
+                  name="category" 
+                  className="w-full bg-surface-container-highest rounded-2xl py-3.5 px-4 text-sm font-semibold border-2 border-transparent focus:border-primary/20 focus:bg-white transition-all outline-none appearance-none cursor-pointer"
+                >
+                  <option value="Operational">Operational</option>
+                  <option value="Inventory">Inventory</option>
+                  <option value="Utilities">Utilities</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              {expenseError && (
+                <div className="bg-error/10 border border-error/20 p-3 rounded-xl text-error text-xs font-bold animate-in shake-1 duration-200">
+                  {expenseError}
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button 
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setIsExpenseModalOpen(false)}
+                  className="flex-1 py-3.5 rounded-2xl font-bold bg-surface-container-highest text-on-surface-variant hover:bg-outline-variant/10 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  disabled={isPending}
+                  className="flex-[2] py-3.5 rounded-2xl font-headline font-black uppercase tracking-widest bg-error text-white shadow-lg shadow-error/20 hover:scale-[0.98] active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {isPending ? "Logging..." : "Confirm"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }
